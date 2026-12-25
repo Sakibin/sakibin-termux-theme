@@ -1,0 +1,5 @@
+*.ttf
+*.log
+.DS_Store
+__pycache__/
+.termux-theme-backup-*/

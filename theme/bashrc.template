@@ -1,0 +1,58 @@
+# Sakibin Termux Theme — GitHub CLI style
+# https://github.com/Sakibin/sakibin-termux-theme
+if [[ $- == *i* ]]; then
+  if command -v eza >/dev/null 2>&1; then
+    alias ls='eza --icons=always --group-directories-first --color=always'
+    alias ll='eza -lah --icons=always --group-directories-first --color=always'
+    alias la='eza -a --icons=always --group-directories-first --color=always'
+    alias lt='eza --tree --level=2 --icons=always --group-directories-first --color=always'
+  else
+    alias ls='ls --color=auto'
+    alias ll='ls -lah --color=auto'
+    alias la='ls -a --color=auto'
+  fi
+  alias grep='grep --color=auto'
+  export LS_COLORS='di=38;5;75:ln=38;5;141:ex=38;5;114:*.js=38;5;221:*.json=38;5;221:*.md=38;5;75:*.png=38;5;212:*.zip=38;5;203'
+
+  # Path with a folder icon per segment:  ~   folder
+  _gh_path() {
+    local blue=$'\033[38;5;75m' muted=$'\033[38;5;245m' reset=$'\033[0m'
+    local p="${PWD/#$HOME/\~}" part out=""
+    local IFS='/'
+    for part in $p; do
+      [[ -z "$part" ]] && continue
+      [[ -n "$out" ]] && out+=" ${muted}${reset} "
+      out+="${blue} ${part}${reset}"
+    done
+    printf '%s' "$out"
+  }
+
+  # Git branch + clean/dirty mark:  main ✓
+  _gh_git() {
+    local purple=$'\033[38;5;141m' green=$'\033[38;5;114m' yellow=$'\033[38;5;221m' reset=$'\033[0m'
+    local branch dirty
+    branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || branch=$(git rev-parse --short HEAD 2>/dev/null) || return
+    if [[ -n $(git status --porcelain 2>/dev/null) ]]; then
+      dirty=" ${yellow}●${reset}"
+    else
+      dirty=" ${green}✓${reset}"
+    fi
+    printf ' %s %s%s%s' "$purple" "$branch" "$reset" "$dirty"
+  }
+
+  _gh_prompt() {
+    local status=$?
+    local green='\[\e[38;5;114m\]' purple='\[\e[38;5;141m\]'
+    local muted='\[\e[38;5;245m\]' red='\[\e[38;5;203m\]' bold='\[\e[1m\]' reset='\[\e[0m\]'
+    local mark="${green}❯${reset}"
+    (( status != 0 )) && mark="${red}❯${reset}"
+    PS1="${muted}╭─${reset}${purple}${bold} __NAME__${reset} \$(_gh_path)\$(_gh_git)\n${muted}╰─${reset}${mark} "
+  }
+  PROMPT_COMMAND=_gh_prompt
+
+  # Startup animation + device card (local sessions only, once per session)
+  if [[ -z "$SSH_CONNECTION" && -z "$TERMUX_THEME_STARTUP_SHOWN" && -x "$HOME/.sakibin-startup.sh" ]]; then
+    export TERMUX_THEME_STARTUP_SHOWN=1
+    "$HOME/.sakibin-startup.sh"
+  fi
+fi
